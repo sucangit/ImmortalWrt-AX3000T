@@ -134,6 +134,12 @@ jobs:
             sed -i '/.cn\//d; /tencent/d; /aliyun/d' "$PROJECT_MIRRORS_FILE"
           fi
 
+      - name: Prepare AX3000T Migration Image
+        if: ${{ inputs.WRT_CONFIG == 'Mediatek-noProxy' }}
+        run: |
+          cd ./wrt/
+          python3 "$GITHUB_WORKSPACE/Scripts/AX3000T-Migration.py"
+
       - name: Check Scripts
         run: |
           find ./ -maxdepth 3 -type f -iregex ".*\(txt\|sh\)$" -exec dos2unix {} \; -exec chmod +x {} \;
@@ -219,6 +225,23 @@ jobs:
           cd ./wrt/
 
           make -j$(nproc) || make -j1 V=s
+
+      - name: Validate AX3000T Images
+        if: ${{ !inputs.WRT_TEST && inputs.WRT_CONFIG == 'Mediatek-noProxy' }}
+        run: |
+          cd ./wrt/
+          python3 - <<'PY'
+          import pathlib, tarfile
+          base = pathlib.Path("bin/targets/mediatek/filogic")
+          for suffix, board in [("-migration.bin", "xiaomi_mi-router-ax3000t"), ("-sysupgrade.bin", "xiaomi_mi-router-ax3000t-stock")]:
+              images = list(base.glob("*ax3000t-stock*" + suffix))
+              assert len(images) == 1, images
+              with tarfile.open(images[0]) as t:
+                  for name in ("CONTROL", "kernel", "root"):
+                      assert t.getmember("sysupgrade-" + board + "/" + name).size > 0
+                  assert t.getmember("sysupgrade-" + board + "/kernel").size < 34 * 1024**2
+                  assert t.getmember("sysupgrade-" + board + "/root").size < 78 * 1024**2
+          PY
 
       - name: Save Build Cache
         if: ${{ !inputs.WRT_TEST && success() && steps.cache-restore.outputs.cache-hit != 'true' }}
