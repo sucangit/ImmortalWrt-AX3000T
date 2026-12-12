@@ -199,17 +199,23 @@ jobs:
       - name: Validate AX3000T Configuration
         if: ${{ inputs.WRT_CONFIG == 'Mediatek-noProxy' }}
         run: |
+          set -e
           cd ./wrt/
           grep -Fx 'CONFIG_TARGET_mediatek_filogic_DEVICE_xiaomi_mi-router-ax3000t-stock=y' .config
           grep -Fx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
           grep -Fx 'CONFIG_PACKAGE_luci-app-argon-config=y' .config
           grep -Fx 'CONFIG_PACKAGE_momo=y' .config
           grep -Fx 'CONFIG_PACKAGE_luci-app-momo=y' .config
-          if grep -Eq '^CONFIG_PACKAGE_luci-app-homeproxy=[ym]
+          grep -Fx 'CONFIG_PACKAGE_sing-box=y' .config
+          if grep -Eq '^CONFIG_PACKAGE_(nikki|luci-app-nikki|mihomo|smartdns|luci-app-smartdns|luci-app-homeproxy)=[ym]$' .config; then
+            echo '发现不需要的代理或 DNS 组件'
+            exit 1
+          fi
+
+      - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
         run: |
           cd ./wrt/
-
           $GITHUB_WORKSPACE/.github/scripts/prepare-rust.sh
 
       - name: Download Packages
