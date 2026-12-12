@@ -197,6 +197,8 @@ jobs:
           grep -Fx 'CONFIG_TARGET_mediatek_filogic_DEVICE_xiaomi_mi-router-ax3000t-stock=y' .config
           grep -Fx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
           grep -Fx 'CONFIG_PACKAGE_luci-app-argon-config=y' .config
+          grep -Fx 'CONFIG_PACKAGE_nikki=y' .config
+          grep -Fx 'CONFIG_PACKAGE_luci-app-nikki=y' .config
           if grep -Eq '^CONFIG_PACKAGE_luci-app-homeproxy=[ym]
         if: ${{ !inputs.WRT_TEST }}
         run: |
