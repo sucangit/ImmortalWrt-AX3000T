@@ -362,3 +362,4 @@ jobs:
               [ "$CACHE_KEY" = "$WRT_CACHE_KEY" ] && continue
               gh cache delete "$CACHE_ID" --repo "$GH_REPO" ||
                 echo "warning: failed to delete cache $CACHE_ID ($CACHE_KEY)"
+            done
