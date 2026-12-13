@@ -1,56 +1,75 @@
-## ImmortalWrt-CI
+# ImmortalWrt · AX3000T 定制固件
 
-云编译ImmortalWrt固件（小米AX3000T 专用）
+面向小米 AX3000T 联发科 MT7981B、256 MiB RAM、stock 分区布局的轻量化固件。以稳定性、内存和功能平衡为目标。
 
-此分支使用源码：
-[VIKINGYFY/immortalwrt-owrt](https://github.com/VIKINGYFY/immortalwrt/tree/owrt)
+- 上游：[VIKINGYFY/immortalwrt（owrt）](https://github.com/VIKINGYFY/immortalwrt/tree/owrt)
+- 构建项目源自 [Xiaodu233/ImmortalWrt-CI-AX3000T](https://github.com/Xiaodu233/ImmortalWrt-CI-AX3000T)
+- 定制分支：`ax3000t-custom`
+- [固件发布](https://github.com/sucangit/ImmortalWrt-AX3000T/releases)
+- 不支持未经验证的高通硬件版本；不以交换芯片名称判断整机版本。
 
-## 发布版本说明：
+## 保留的核心模块
 
-区别仅为有无`homeproxy`，已标注区分，请按需下载。
+下表为下一版的配置目标，最终安装清单以每次 Release 的 manifest 为准。
 
-`ubootmod`版本不再推荐使用，已从设备配置中移除。
+| 类别 | 保留组件 |
+| --- | --- |
+| 系统 | ImmortalWrt、procd、ubus、uci、BusyBox、APK、日志与时间同步 |
+| 管理 | LuCI 中文、Argon、Argon Config、uHTTPd、uHTTPd 管理页面、rpcd |
+| 代理 | Momo、luci-app-momo、sing-box、TUN、TPROXY、socket、inet-diag |
+| DNS 与 DHCP | dnsmasq-full、odhcpd、odhcp6c、sing-box DNS |
+| 防火墙 | firewall4、nftables、连接跟踪、NAT、IPv6 |
+| 有线网络 | DSA、PPPoE、bridger、BPF 与流量卸载相关支持 |
+| 无线 | MT76、MT7915E、MT7981 固件、wpad-openssl |
+| 内存 | ZRAM、zsmalloc |
+| 运维 | Dropbear SSH、OpenSSH SFTP Server、Router Tool、fwtool、UBI 工具、uboot-envtools |
+| 兼容性 | LuCI Lua Runtime、luci-compat、luci-lib-ipkg、系统文件系统工具、硬件加密支持（待依赖核查） |
 
-固件两版通用，~~大概应该~~适配V2版本（暂无设备测试）。
+## 下一版精简策略
 
-## 固件简要说明：
+- 禁用 DDNS 及其服务脚本、relayd 与 LuCI relay 协议、bonding 配置、cryptodev。
+- 禁用外置 USB 存储及控制器相关软件包、NTFS/exFAT/VFAT、automount。
+- 禁用 MPPE、macvlan、网络自检模块的显式选择。
+- 不引入 Nikki、Mihomo、HomeProxy、SmartDNS、UPnP、Tailscale 等重复或非必要组件。
+- 暂时保留 ext4/F2FS 工具、block-mount、Lua 兼容组件及 kmod-tls，避免破坏系统或插件依赖。
+- 禁用配置可能被依赖重新选中；以 defconfig 检查和实际 manifest 为准，不承诺固定的内存节省量。
 
-固件每周日早上6点自动编译，保留一个历史版本。
+## 实机验证记录
 
-发布信息里的时间为编译开始的时间，方便核对上游源码提交时间。
+首版 2026-12-12（Linux 6.18.60，r0-c2c5ad6）已在一台 MT7981B AX3000T 上完成从旧设备标识到 stock 标识的迁移，保留原 U-Boot。启动约 12 分钟、代理未运行时：
 
-固件自带软件包可在
-[General.txt](https://github.com/Xiaodu233/ImmortalWrt-CI-AX3000T/blob/main/Config/General.txt)
-内查看。
+| 指标 | 实测 |
+| --- | ---: |
+| MemTotal | 232.0 MiB |
+| MemAvailable | 75.4 MiB |
+| ZRAM | 115.0 MiB，未发生交换 |
+| Overlay 可用 | 38.8 MiB |
 
-自带软件包较少，推荐[Fork](https://github.com/Xiaodu233/ImmortalWrt-CI-AX3000T/fork)此项目按需编辑配置，也可在刷入后安装软件包（不推荐）。
+下一版精简配置尚未编译或实机验证。上游源码和 feeds 随构建变化，不能保证每次构建使用相同内核版本。
 
-未更换镜像源，~~*太菜还没折腾明白。*~~
+## 镜像选择与升级
 
-## 安装简要说明：
+| 镜像 | 用途 |
+| --- | --- |
+| squashfs-migration | 旧设备标识 `xiaomi,mi-router-ax3000t` 迁移至 stock |
+| squashfs-sysupgrade | 已运行 `xiaomi,mi-router-ax3000t-stock` 的设备后续升级 |
 
-**默认您已经完成前期工作，详细教程请自行查询，首次刷入步骤：**
+升级前备份配置，核对 SHA256SUMS，并使用 `sysupgrade -T` 检查镜像。首次迁移建议不保留旧配置；禁止用 -F 绕过兼容性检查。不需要为本固件更换 BL2、FIP 或 U-Boot，不要刷入 Release 中其他平台的 BL2 文件。
 
-请根据版本（V2带有`AN8855`字段）选择U-Boot，下载并刷入。
+## 默认设置
 
->推荐U-Boot：
->
->[Yuzhii0718/bl-mt798x-dhcpd](https://github.com/Yuzhii0718/bl-mt798x-dhcpd/releases)（修改版功能更多）
->
->[VIKINGYFY/UBOOT-CI](https://github.com/VIKINGYFY/UBOOT-CI/releases)（原版功能）
+- 管理地址：192.168.2.1
+- 用户名：root；初始密码未设置
+- 构建预设 Wi-Fi：OWRT / 12345678（实际启用状态以系统为准）
+- 首次登录立即设置管理密码及独立无线密码。
 
-进入U-Boot，分区布局请选择`default`，上传，确认，等待~~路由器变砖~~（
+## 构建
 
-**后续如无特殊需要，可直接在LuCI内更新固件。**
+在 Actions 中选择 OWRT-Mediatek，分支选择 ax3000t-custom。TEST=true 仅检查配置；TEST=false 正式编译。历史配置名 Mediatek-noProxy 已包含 Momo，并不代表无代理。每次构建发布配置、manifest 和 SHA256SUMS。
 
-## 使用建议和参考：
+- [通用配置](Config/General.txt)
+- [设备配置](Config/Mediatek-noProxy.txt)
+- [迁移补丁](Scripts/AX3000T-Migration.py)
+- [构建工作流](.github/workflows/WRT-CORE.yml)
 
-（大概不会补充...）
-
-## 目录简要说明：
-
-workflows——自定义CI配置
-
-Scripts——自定义脚本
-
-Config——自定义配置
+感谢 OpenWrt、ImmortalWrt、上游构建项目及各软件包维护者。
