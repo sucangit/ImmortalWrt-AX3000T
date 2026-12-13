@@ -207,8 +207,14 @@ jobs:
           grep -Fx 'CONFIG_PACKAGE_momo=y' .config
           grep -Fx 'CONFIG_PACKAGE_luci-app-momo=y' .config
           grep -Fx 'CONFIG_PACKAGE_sing-box=y' .config
-          if grep -Eq '^CONFIG_PACKAGE_(nikki|luci-app-nikki|mihomo|smartdns|luci-app-smartdns|luci-app-homeproxy)=[ym]$' .config; then
-            echo '发现不需要的代理或 DNS 组件'
+          grep -Fx 'CONFIG_PACKAGE_luci-app-uhttpd=y' .config
+          grep -Fx 'CONFIG_PACKAGE_uhttpd=y' .config
+          grep -Fx 'CONFIG_PACKAGE_zram-swap=y' .config
+          grep -Fx 'CONFIG_PACKAGE_firewall4=y' .config
+          grep -Fx 'CONFIG_PACKAGE_dnsmasq-full=y' .config
+          grep -Fx 'CONFIG_PACKAGE_openssh-sftp-server=y' .config
+          if grep -Eq '^CONFIG_PACKAGE_(nikki|luci-app-nikki|mihomo|smartdns|luci-app-smartdns|luci-app-homeproxy|luci-app-ddns|ddns-scripts|ddns-scripts-cloudflare|ddns-scripts-services|relayd|luci-proto-relay|kmod-cryptodev|kmod-usb-storage|kmod-usb-storage-extras|kmod-usb-storage-uas|kmod-fs-ntfs|kmod-fs-exfat|kmod-fs-vfat|automount)=[ym]$' .config; then
+            echo '发现应剔除的软件包'
             exit 1
           fi
 
